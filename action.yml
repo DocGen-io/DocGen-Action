@@ -1,0 +1,147 @@
+name: 'DocGen — AI Documentation Generator'
+description: >
+  Automatically analyzes your REST API codebase using AST parsing and LLMs,
+  then syncs semantic documentation to your Weaviate vector database.
+  Supports NestJS, SpringBoot, and .NET frameworks (for now!).
+branding:
+  icon: 'book-open'
+  color: 'blue'
+
+# ─────────────────────────────────────────────────────────────────────────────
+# INPUTS — Every parameter the user can configure.
+#
+# :Secret: = should be passed via ${{ secrets.* }}
+# :required: = required
+# :optional:  = optional (has a sensible default)
+# ─────────────────────────────────────────────────────────────────────────────
+inputs:
+
+  # ── :Secret::required: Secrets ──────────────────────────────────────────────────────────
+
+  weaviate-url:
+    description: |
+      :Secret::required: URL of your **persistent** Weaviate instance.
+      Must be a Weaviate Cloud (WCD) or self-hosted URL.
+      Transient/localhost URLs are rejected — data must survive between CI runs.
+      Example: https://my-cluster-abc123.weaviate.cloud
+    required: true
+
+  weaviate-api-key:
+    description: |
+      :Secret: API key for authenticating with your Weaviate instance.
+      Leave empty if your cluster does not require authentication.
+    required: false
+    default: ''
+
+  gemini-api-key:
+    description: |
+      :Secret: Google Gemini API key. Required when llm-provider is "gemini".
+      Get one at: https://aistudio.google.com/app/apikey
+    required: false
+    default: ''
+
+  google-cloud-project:
+    description: |
+      :Secret: Google Cloud project ID for Vertex AI.
+      Required when using Gemini via Vertex AI.
+    required: false
+    default: ''
+
+  google-cloud-location:
+    description: |
+      :Secret: Google Cloud region for Vertex AI (e.g. "us-central1", "europe-west1").
+      Required when using Gemini via Vertex AI.
+    required: false
+    default: ''
+
+  ollama-url:
+    description: |
+      :Secret: URL of your Ollama server. Required when llm-provider is "ollama".
+      Must be reachable from the GitHub Actions runner.
+      Example: https://my-ollama.example.com:11434
+    required: false
+    default: ''
+
+  # ── :required: Required Inputs ────────────────────────────────────────────────────
+
+  path:
+    description: |
+      :required: Path to the directory containing your API source code, relative to the repo root.
+      Example: "src/api" or "apps/backend"
+    required: true
+    default: '.'
+
+  # ── :optional: Optional Tuning ────────────────────────────────────────────────────
+
+  api-dir:
+    description: |
+      :optional: Subdirectory filter within `path` to narrow the API file search.
+      Leave empty to scan the entire `path`.
+    required: false
+    default: ''
+
+  llm-provider:
+    description: |
+      :optional: Which LLM provider to use for code analysis and documentation generation.
+      Options: "gemini", "ollama"
+    required: false
+    default: 'gemini'
+
+  llm-model:
+    description: |
+      :optional: The specific model name to use for LLM inference.
+      Examples: "gemini-2.5-flash-lite", "qwen2.5-coder:3b"
+    required: false
+    default: 'gemini-2.5-flash-lite'
+
+  active-embedder:
+    description: |
+      :optional: Which embedding provider to use for vectorizing documentation.
+      Options: "gemini", "ollama"
+    required: false
+    default: 'gemini'
+
+  embedding-model:
+    description: |
+      :optional: The embedding model name.
+      Examples: "gemini-2.5-flash-lite", "nomic-embed-text"
+    required: false
+    default: 'gemini-2.5-flash-lite'
+
+  chunk-size:
+    description: |
+      :optional: Maximum number of characters per code chunk for analysis.
+    required: false
+    default: '500'
+
+  top-k:
+    description: |
+      :optional: Number of top results to retrieve during semantic search.
+    required: false
+    default: '2'
+
+  auto-group:
+    description: |
+      :optional: Whether to automatically cluster related endpoints into groups.
+      Options: "true", "false"
+    required: false
+    default: 'false'
+
+  api-title:
+    description: ':optional: Title for the generated OpenAPI documentation.'
+    required: false
+    default: 'API Documentation'
+
+  api-version:
+    description: ':optional: Version string for the generated documentation.'
+    required: false
+    default: '1.0.0'
+
+  base-url:
+    description: ':optional: Base URL of the documented API (used in the OpenAPI spec).'
+    required: false
+    default: 'http://localhost:3000'
+
+runs:
+  using: 'docker'
+  image: 'Dockerfile'
