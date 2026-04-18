@@ -144,4 +144,4 @@ inputs:
 
 runs:
   using: 'docker'
-  image: 'Dockerfile'
+  image: 'docker://ghcr.io/DocGen-io/docgen-rag-action:v1'
