@@ -1,10 +1,14 @@
-# DocGen — AI Documentation Generator 
+# DocGen-Action
 
-Automatically analyze your REST API codebase and sync AI-powered semantic documentation to your Weaviate vector database — on every push.
+GitHub Action that wraps the DocGen-RAG Docker image and writes documentation into a **persistent** Weaviate cluster.
 
-## Quick Start
+Part of the M.Sc. thesis system ([DocGen-io](https://github.com/DocGen-io)). Not a public SaaS. Localhost / ephemeral Weaviate is **rejected** — data has to survive between CI runs.
 
-Create a workflow file in your repository at `.github/workflows/docs.yml`:
+Tree-sitter coverage: NestJS (TypeScript), Spring Boot (Java), ASP.NET (C#) only.
+
+Image: `docker://ghcr.io/DocGen-io/docgen-rag-action:v1` (`action.yml`).
+
+## Example
 
 ```yaml
 name: Generate Documentation
@@ -12,76 +16,37 @@ on:
   push:
     branches: [main]
     paths:
-      - 'src/api/**' # Only trigger when API code changes
+      - 'src/api/**'
 
 jobs:
   docgen:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # Important for incremental hash checks!
-          
-      - uses: DocGen-io/docgen-action@main
+          fetch-depth: 0
+      - uses: DocGen-io/DocGen-Action@main
         with:
           path: 'src/api'
           weaviate-url: ${{ secrets.WEAVIATE_URL }}
           gemini-api-key: ${{ secrets.GEMINI_API_KEY }}
 ```
 
-## Prerequisites
+Vertex / WIF: pass `google-cloud-project` and `google-cloud-location`, and add `google-github-actions/auth@v2` if you use that path. Ollama: `llm-provider: ollama` and `ollama-url`.
 
-1. **A persistent Weaviate instance** — [Get a free cluster](https://console.weaviate.cloud)
-2. **A Gemini API key** — [Get one here](https://aistudio.google.com/app/apikey)
-   - *Alternatively, a Vertex AI Google Cloud Project/Location.*
-3. **Add them as GitHub Secrets** in your repo → Settings → Secrets → Actions
+## Inputs (from `action.yml`)
 
-## Inputs Reference
+**Secrets:** `weaviate-url` (required, persistent), `weaviate-api-key`, `gemini-api-key` **or** Vertex project/location, `ollama-url`.
 
-###  Secrets (pass via `${{ secrets.* }}`)
+**Required:** `path` (API source, default `.`).
 
-| Input | Required | Description |
-|---|---|---|
-| `weaviate-url` |  | Persistent Weaviate Cloud or self-hosted URL. **Localhost/Transient is rejected.** |
-| `weaviate-api-key` | No | Auth key for your Weaviate cluster |
-| `gemini-api-key` | If using standard Gemini | Google Gemini API key |
-| `google-cloud-project` | If using Vertex AI | GCP Project ID |
-| `google-cloud-location` | If using Vertex AI | GCP Location (e.g. `us-central1`) |
-| `ollama-url` | If using Ollama | Your Ollama server network URL |
+**Optional:** `api-dir`, `llm-provider` (default `gemini`), `llm-model` (default `gemini-2.5-flash-lite`), `active-embedder`, `embedding-model`, `chunk-size` (500), `top-k` (2), `auto-group` (false), `api-title`, `api-version`, `base-url`.
 
-###  Required Inputs
+Incremental runs use file hashes so unchanged files are skipped. Pass secrets via `${{ secrets.* }}`.
 
-| Input | Default | Description |
-|---|---|---|
-| `path` | `.` | Local Repo directory containing the API source code |
+Pipelines: [DocGen-RAG](https://github.com/DocGen-io/DocGen-RAG).
 
-###  Optional Tuning Config
-
-| Input | Default | Description |
-|---|---|---|
-| `api-dir` | `""` | Subdirectory filter within `path` |
-| `llm-provider` | `gemini` | LLM provider: `gemini` or `ollama` |
-| `llm-model` | `gemini-2.5-flash-lite` | Model name for code analysis |
-| `active-embedder` | `gemini` | Embedder provider: `gemini` or `ollama` |
-| `embedding-model` | `gemini-2.5-flash-lite` | Model used for embedding |
-| `chunk-size` | `500` | Max characters per code chunk |
-| `top-k` | `2` | Retrieval depth for semantic search |
-| `auto-group` | `false` | Automatically cluster related endpoints |
-| `api-title` | `API Documentation` | Title in the generated OpenAPI spec |
-| `api-version` | `1.0.0` | Version string in OpenAPI spec |
-| `base-url` | `http://localhost:3000` | Mocked Base URL of the API inside specs |
-
-## Supported Frameworks
-
-DocGen automatically detects the following AST patterns via AST Tree-Sitter:
-- **NestJS** (TypeScript)
-- **SpringBoot** (Java)
-- **.NET** (C#)
-
-## How It Works Under The Hood
-DocGen utilizes a pre-compiled headless Docker container Image (published directly from the `DocGen-io` Core repo). Because GitHub downloads the cache-ready image rather than re-installing Python and thousands of dependencies every run, pipeline spinups trigger practically instantly!
-
-It deeply performs **incremental analysis** — securely tracking file hashes to ensure that Weaviate strictly updates what's actively changed, shielding against thousands of wasteful LLM tokens being burned sequentially.
-
----
-**License**: MIT
+Ali Saleem Hasan — [ali-hasan.me](https://ali-hasan.me)
